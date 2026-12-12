@@ -12,3 +12,8 @@ Vector (libxposed API 102) module that blocks PairIP's License screen from syste
 
 - Run Gradle with Android Studio's JDK: `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`. The Homebrew JDK is too new for AGP.
 - `./gradlew test` for unit tests, `./gradlew assembleRelease` for the APK.
+
+## Release
+
+1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`, commit.
+2. `git tag -a v<versionName> -m "<changelog>"` and push the tag. The tag must be annotated: its message becomes the release notes on both the source and store repos.
