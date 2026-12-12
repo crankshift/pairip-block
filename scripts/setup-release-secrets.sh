@@ -210,6 +210,9 @@ KEY_ALIAS="pairipblock"
 JBR_KEYTOOL="/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool"
 KEYTOOL=$(command -v keytool || true)
 [[ -x "$JBR_KEYTOOL" ]] && KEYTOOL="$JBR_KEYTOOL"
+[[ -n "$KEYTOOL" ]] || { warn "keytool not found; install Android Studio or a JDK"; exit 1; }
+command -v openssl >/dev/null || { warn "openssl not found"; exit 1; }
+STORE_REPO="Xposed-Modules-Repo/io.github.crankshift.pairipblock"
 
 banner "PairIP Block: release signing + store secrets"
 
@@ -218,22 +221,23 @@ stage "Release keystore"
 if [[ -f "$KEYSTORE" ]]; then
   say "A keystore already exists at $KEYSTORE, so we'll reuse it."
   ask_secret KEYSTORE_PASSWORD "Paste its password (from your password manager):"
-  "$KEYTOOL" -list -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null \
+  export KEYSTORE_PASSWORD
+  "$KEYTOOL" -list -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null 2>&1 \
     || { warn "password or alias '$KEY_ALIAS' didn't match; re-run with the right password"; exit 1; }
   say "Password and alias check out."
 else
-  [[ -n "$KEYTOOL" ]] || { warn "keytool not found; install Android Studio or a JDK"; exit 1; }
   say "We'll create a new release signing key at:"
   note "$KEYSTORE"
   say "Every future update must be signed with this same key, so it has to be backed up."
   confirm "Create it now?" || { warn "stopped before creating a keystore"; exit 1; }
   mkdir -p "$(dirname "$KEYSTORE")"
   KEYSTORE_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=')
-  "$KEYTOOL" -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 \
-    -alias "$KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
-    -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
-    -dname "CN=PairIP Block" >/dev/null 2>&1
-  chmod 600 "$KEYSTORE"
+  export KEYSTORE_PASSWORD
+  # PKCS12 uses the store password for the key too.
+  ( umask 077 && "$KEYTOOL" -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 \
+      -alias "$KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
+      -storepass:env KEYSTORE_PASSWORD -dname "CN=PairIP Block" >/dev/null ) \
+    || { warn "keytool failed to create the keystore (error above)"; exit 1; }
   printf '  %s✓ created%s %s\n' "$GREEN" "$RESET" "$KEYSTORE"
 fi
 pause
@@ -251,7 +255,7 @@ done
 
 # ── Stage 3 ───────────────────────────────────────────────────────────────
 stage "Signing secrets on GitHub"
-say "Uploading the signing key to crankshift/pairip-block Actions secrets."
+say "Uploading the signing key to this repo's Actions secrets."
 set_secret SIGNING_KEYSTORE_BASE64 "$(base64 -i "$KEYSTORE")"
 set_secret SIGNING_STORE_PASSWORD "$KEYSTORE_PASSWORD"
 set_secret SIGNING_KEY_ALIAS "$KEY_ALIAS"
@@ -260,7 +264,7 @@ pause
 
 # ── Stage 4 ───────────────────────────────────────────────────────────────
 stage "Store token (STORE_TOKEN)"
-say "CI publishes each release to Xposed-Modules-Repo/io.github.crankshift.pairipblock."
+say "CI publishes each release to $STORE_REPO."
 say "That needs a classic token, because the store repo belongs to an organization you don't own."
 open_url "https://github.com/settings/tokens/new?scopes=public_repo&description=pairip-block%20store%20releases"
 step "Note: keep 'pairip-block store releases'."
@@ -272,6 +276,12 @@ if login=$(GH_TOKEN="$STORE_TOKEN_VALUE" gh api user -q .login 2>/dev/null); the
   say "Token works (signed in as $login)."
 else
   warn "GitHub rejected that token; re-run the wizard and paste it again"; exit 1
+fi
+if push=$(GH_TOKEN="$STORE_TOKEN_VALUE" gh api "repos/$STORE_REPO" -q .permissions.push 2>/dev/null); then
+  [[ "$push" == "true" ]] || { warn "token can't push to $STORE_REPO; is $login a maintainer there?"; exit 1; }
+  say "Token can publish to $STORE_REPO."
+else
+  note "$STORE_REPO doesn't exist yet (store submission pending), so access can't be checked now."
 fi
 set_secret STORE_TOKEN "$STORE_TOKEN_VALUE"
 pause
