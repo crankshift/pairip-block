@@ -26,12 +26,6 @@ For a per-app approach that patches PairIP inside each app, see [pairipfix](http
 
 Blocked launches are logged in Vector's log as `PairIPBlock: Blocked License screen for <package>`.
 
-## Build
+## Source and licence
 
-```sh
-JAVA_HOME="/path/to/jdk-21-or-25" ./gradlew test assembleRelease
-```
-
-## Licence
-
-GPL-3.0. See [LICENSE](LICENSE).
+Source code: https://github.com/crankshift/pairip-block (GPL-3.0).
