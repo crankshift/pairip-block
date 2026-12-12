@@ -15,5 +15,7 @@ Vector (libxposed API 102) module that blocks PairIP's License screen from syste
 
 ## Release
 
+One-time setup (and token rotation): `scripts/setup-release-secrets.sh` creates the release keystore and sets the CI secrets. The owner runs it; it needs a browser.
+
 1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`, commit.
 2. `git tag -a v<versionName> -m "<changelog>"` and push the tag. The tag must be annotated: its message becomes the release notes on both the source and store repos.
