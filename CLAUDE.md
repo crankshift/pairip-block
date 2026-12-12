@@ -5,7 +5,7 @@ Vector (libxposed API 102) module that blocks PairIP's License screen from syste
 ## Git
 
 - Commit and push to `main` yourself, without asking. Never ask the owner to review diffs, approve commits, or confirm a push.
-- Commit as you go: one commit per coherent change, conventional message (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `chore:`).
+- Commit as you go: one commit per coherent change, conventional message (`feat:`, `fix:`, `refactor:`, `docs:`, `ci:`, `test:`, `chore:`).
 - Never commit signing keys, keystores, `local.properties` or tokens.
 
 ## Build
