@@ -2,6 +2,7 @@ package io.github.crankshift.pairipblock;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -20,11 +21,10 @@ public class LicenseScreenHookerTest {
     @Test
     public void licenseScreenRequestReturnsStartAbortedWithoutProceeding() throws Throwable {
         FakeChain chain = new FakeChain(REQUEST, 0);
-        List<String> blocked = new ArrayList<>();
         LicenseScreenHooker hooker = new LicenseScreenHooker(
                 request -> new LaunchTarget("com.example.paid",
                         "com.pairip.licensecheck.LicenseActivity"),
-                blocked::add);
+                pkg -> {});
 
         Object result = hooker.intercept(chain);
 
@@ -47,7 +47,8 @@ public class LicenseScreenHookerTest {
 
     @Test
     public void otherRequestsProceedAndKeepTheOriginalResult() throws Throwable {
-        FakeChain chain = new FakeChain(REQUEST, 0 /* START_SUCCESS */);
+        Object originalResult = new Object();
+        FakeChain chain = new FakeChain(REQUEST, originalResult);
         LicenseScreenHooker hooker = new LicenseScreenHooker(
                 request -> new LaunchTarget("com.example.app", "com.example.app.MainActivity"),
                 pkg -> {});
@@ -55,7 +56,7 @@ public class LicenseScreenHookerTest {
         Object result = hooker.intercept(chain);
 
         assertTrue(chain.proceeded);
-        assertEquals(0, result);
+        assertSame(originalResult, result);
     }
 
     @Test

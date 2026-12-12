@@ -8,6 +8,7 @@ import io.github.libxposed.api.XposedInterface;
 public final class LicenseScreenHooker implements XposedInterface.Hooker {
 
     /** Reads the launch target out of an {@code ActivityStarter$Request}. */
+    @FunctionalInterface
     public interface TargetReader {
         /** @return the explicit target, or {@code null} for an implicit launch. */
         LaunchTarget read(Object request) throws Exception;
@@ -25,7 +26,10 @@ public final class LicenseScreenHooker implements XposedInterface.Hooker {
     @Override
     public Object intercept(XposedInterface.Chain chain) throws Throwable {
         LaunchTarget target = targetReader.read(chain.getArg(0));
-        Integer result = LaunchDecision.startResultFor(target != null ? target.className() : null);
+        if (target == null) {
+            return chain.proceed();
+        }
+        Integer result = LaunchDecision.startResultFor(target.className());
         if (result == null) {
             return chain.proceed();
         }
