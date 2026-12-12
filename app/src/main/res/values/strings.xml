@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PairIP Block</string>
+    <string name="description">Blocks PairIP\'s \"Get this app from Play\" screen for every app, from one System Framework scope. A block, not a licence bypass.</string>
+</resources>
